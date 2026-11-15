@@ -13,7 +13,6 @@
 	const q = $derived(p.tagExists ? `?campaign=${c.slug}` : '');
 
 	const stats = $derived([
-		['Articles', p.articles],
 		['Concerns', p.concerns],
 		['Recommendations', p.recommendations],
 		['Resolved', p.resolved]
@@ -50,21 +49,11 @@
 
 		<section class="sec" aria-labelledby="latest-h">
 			<h2 class="disp" id="latest-h">Latest under this campaign</h2>
-			<p class="l">Articles, concerns, and recommendations tagged with this campaign.</p>
+			<p class="l">Concerns and recommendations tagged with this campaign.</p>
 			<div class="cols">
-				<div>
-					<h3 class="disp">Articles</h3>
-					<ItemRows
-						kind="article"
-						items={data.content.articles}
-						empty="No articles yet."
-						emptyAction={{ href: `/blog/new${q}`, label: 'Write one' }}
-					/>
-				</div>
 				<div>
 					<h3 class="disp">Concerns</h3>
 					<ItemRows
-						kind="concern"
 						items={data.content.concerns}
 						empty="No concerns yet."
 						emptyAction={{ href: `/concerns/new${q}`, label: 'Report one' }}
@@ -73,7 +62,6 @@
 				<div>
 					<h3 class="disp">Recommendations</h3>
 					<ItemRows
-						kind="concern"
 						items={data.content.recommendations}
 						empty="No recommendations yet."
 						emptyAction={{ href: `/recommendations${q}`, label: 'Share one' }}
@@ -90,7 +78,6 @@
 			<div class="acts">
 				<a class="btn btn-p" href="/concerns/new{q}">Report a concern</a>
 				<a class="btn btn-o" href="/recommendations{q}">Share a recommendation</a>
-				<a class="btn btn-o" href="/blog/new{q}">Write an article</a>
 			</div>
 		</section>
 
@@ -156,7 +143,7 @@
 	}
 	.cols {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 24px;
 	}
 	.cols h3 {

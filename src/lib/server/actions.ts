@@ -6,10 +6,14 @@ import { threadSeed } from './anon.ts';
 import { checkbox, intId, optionalText, parseForm, text } from './forms.ts';
 import { guardClick, guardSubmission } from './safety.ts';
 import { toggleConcernSupport } from './services/concerns.ts';
-import { addComment, isDuplicateComment, type ParentType } from './services/comments.ts';
+import {
+	addComment,
+	isDuplicateComment,
+	toggleHelpful,
+	type ParentType
+} from './services/comments.ts';
 import { fileReport, REPORT_REASONS } from './services/moderation.ts';
 import { createProposal, toggleProposalSupport } from './services/proposals.ts';
-import { toggleReaction } from './services/posts.ts';
 import { cleanText } from './sanitize.ts';
 import { db, t } from './db/index.ts';
 import { and, eq, sql } from 'drizzle-orm';
@@ -36,15 +40,15 @@ export async function supportProposalAction(event: RequestEvent) {
 	return { supported: r.supported, supportCount: r.supportCount };
 }
 
-/** Like on a post, "Helpful" on a comment. */
+/** "Helpful" on a comment. */
 export async function reactAction(event: RequestEvent) {
 	const form = await event.request.formData();
 	const id = intId.safeParse(form.get('id'));
-	const type = z.enum(['post', 'comment']).safeParse(form.get('targetType'));
+	const type = z.literal('comment').safeParse(form.get('targetType'));
 	if (!id.success || !type.success) return fail(400, { message: 'Invalid request.' });
 	const g = await guardClick(event, 'react');
 	if (!g.ok) return g.response;
-	const r = await toggleReaction(type.data, id.data, g.tokenHash);
+	const r = await toggleHelpful(id.data, g.tokenHash);
 	if (!r) return fail(404, { message: 'This is no longer available.' });
 	return r;
 }
@@ -52,7 +56,7 @@ export async function reactAction(event: RequestEvent) {
 const commentSchema = z.object({
 	body: text('Your comment', 2, 2000),
 	replyTo: z.coerce.number().int().positive().optional().catch(undefined),
-	thread: z.enum(['concern', 'proposal', 'post']).optional(),
+	thread: z.enum(['concern', 'proposal']).optional(),
 	threadId: z.coerce.number().int().positive().optional()
 });
 

@@ -7,11 +7,9 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async (event) => {
 	const q = textParam(event.url, 'q');
 	const type = oneOf(event.url, 'type', SEARCH_TYPES, 'all');
-	if (!q)
-		return { q: '', type, hits: [], counts: { concern: 0, post: 0, proposal: 0 }, limited: false };
+	if (!q) return { q: '', type, hits: [], counts: { concern: 0, proposal: 0 }, limited: false };
 	const lim = await hit('search', [addressHash(event)]);
-	if (!lim.ok)
-		return { q, type, hits: [], counts: { concern: 0, post: 0, proposal: 0 }, limited: true };
+	if (!lim.ok) return { q, type, hits: [], counts: { concern: 0, proposal: 0 }, limited: true };
 	const r = await searchAll(q, type);
 	return { q, type, ...r, limited: false };
 };

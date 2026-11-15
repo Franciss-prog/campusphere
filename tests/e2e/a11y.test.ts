@@ -10,10 +10,7 @@ const PAGES = [
 	'/recommendations',
 	'/concerns',
 	'/concerns/new',
-	'/solutions',
-	'/tracker',
-	'/blog',
-	'/blog/new',
+	'/recommendations?view=solutions',
 	'/search?q=library',
 	'/about',
 	'/guidelines',
@@ -40,14 +37,11 @@ for (const path of PAGES) {
 	});
 }
 
-test('no detectable accessibility violations on a concern and a blog post', async ({ page }) => {
+test('no detectable accessibility violations on a concern', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	for (const [list, sel] of [
-		['/concerns', 'a.go'],
-		['/blog', 'h3 a']
-	] as const) {
+	for (const [list, sel] of [['/concerns', 'a.go']] as const) {
 		await page.goto(list);
-		// The branch may hold only a few sample concerns and no blog posts; check what exists.
+		// The branch may hold no sample concerns; check what exists.
 		if (!(await page.locator(sel).count())) continue;
 		await page.locator(sel).first().click();
 		await page.waitForLoadState('networkidle');

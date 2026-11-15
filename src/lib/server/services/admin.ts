@@ -213,7 +213,7 @@ export async function taxonomy() {
 	return { cats, tags };
 }
 
-export async function addCategory(byId: number, type: 'concern' | 'blog', name: string) {
+export async function addCategory(byId: number, type: 'concern', name: string) {
 	const slug = slugify(name);
 	const [dup] = await db()
 		.select({ id: t.category.id })

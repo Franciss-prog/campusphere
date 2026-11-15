@@ -12,12 +12,6 @@
 			title: 'Concern categories',
 			sub: 'Shown on the report form and in filters.',
 			noun: 'concern'
-		},
-		{
-			type: 'blog' as const,
-			title: 'Blog categories',
-			sub: 'Shown when writing a post and as blog tabs.',
-			noun: 'post'
 		}
 	]);
 	// Which row has an open inline editor: `${kind}:${id}:${mode}`
@@ -139,7 +133,7 @@
 
 	<section class="panel">
 		<h2 class="disp h3">Tags</h2>
-		<p class="sub">Labels people can add to posts and concerns.</p>
+		<p class="sub">Labels people can add to concerns and recommendations.</p>
 		<ul class="mt-3">
 			{#each data.tags as tg (tg.id)}
 				<li class="rowi">

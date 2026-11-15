@@ -10,7 +10,7 @@
 </script>
 
 <section class="pp on-dark" id="participate" aria-labelledby="pp-h">
-	<Eyebrow n="02" label="Participate" step="Participation" dark />
+	<Eyebrow n="04" label="In Practice" step="Speak up" dark />
 	<h2 class="disp" id="pp-h">Say what needs to change.</h2>
 	<p class="lead">Two ways in. Both are anonymous and take about a minute.</p>
 

@@ -59,8 +59,9 @@
 	</div>
 	<div class="notice mt-8">
 		<b>Who decides</b>
-		Campusphere coordinates and keeps progress in the open. University offices review concerns and decide
-		on changes to facilities and policy.
+		Campusphere moderators review submissions and keep progress in the open. Submissions may be shared
+		with the appropriate university office for consideration. Only the university decides on changes to
+		facilities and policy.
 	</div>
 </section>
 

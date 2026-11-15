@@ -340,46 +340,28 @@ export async function changeStatus(input: {
 	});
 }
 
-/** Impact Tracker board: top cards per column plus totals. */
-export async function trackerBoard(category: string | null, perColumn = 6) {
-	const rows = await db().execute<{
-		id: number;
-		title: string;
-		status: ConcernStatus;
-		category_name: string | null;
-		support_count: number;
-		comment_count: number;
-	}>(sql`
-		select * from (
-			select c.id, c.title, c.current_status as status, cat.name as category_name,
-				c.support_count, c.comment_count,
-				row_number() over (partition by c.current_status order by (case when c.current_status = 'resolved' then c.status_changed_at end) desc nulls last, c.support_count desc, c.status_changed_at desc) as rn
-			from ${t.concern} c left join ${t.category} cat on cat.id = c.category_id
-			where c.visibility = 'published' ${category ? sql`and cat.slug = ${category}` : sql``}
-		) ranked where rn <= ${perColumn}`);
-	return rows.rows.map((r) => ({
-		id: r.id,
-		title: r.title,
-		status: r.status,
-		categoryName: r.category_name,
-		supportCount: Number(r.support_count),
-		commentCount: Number(r.comment_count)
-	}));
-}
-
-/** Published totals for public counters. `reported` and `resolved` cover both kinds. */
+/**
+ * Published totals for public counters, across all published items (campaign or not).
+ * `reported` and `resolved` cover both kinds; `resolved` means `currentStatus = 'resolved'`,
+ * the same filter as `statusCounts()` and `campaignProgress()`. `includesDemoData` is true
+ * when any counted concern, recommendation or proposal is sample data (`source = 'seed'`).
+ */
 export async function publicStats() {
 	const [row] = await db()
 		.select({
 			reported: sql<number>`count(*)::int`,
 			resolved: sql<number>`count(*) filter (where ${t.concern.currentStatus} = 'resolved')::int`,
 			concerns: sql<number>`count(*) filter (where ${t.concern.kind} = 'concern')::int`,
-			recommendations: sql<number>`count(*) filter (where ${t.concern.kind} = 'recommendation')::int`
+			recommendations: sql<number>`count(*) filter (where ${t.concern.kind} = 'recommendation')::int`,
+			seed: sql<number>`count(*) filter (where ${t.concern.source} = 'seed')::int`
 		})
 		.from(t.concern)
 		.where(eq(t.concern.visibility, 'published'));
 	const [p] = await db()
-		.select({ proposals: sql<number>`count(*)::int` })
+		.select({
+			proposals: sql<number>`count(*)::int`,
+			seed: sql<number>`count(*) filter (where ${t.proposal.source} = 'seed')::int`
+		})
 		.from(t.proposal)
 		.where(eq(t.proposal.visibility, 'published'));
 	return {
@@ -387,7 +369,8 @@ export async function publicStats() {
 		resolved: row.resolved,
 		concerns: row.concerns,
 		recommendations: row.recommendations,
-		proposals: p.proposals
+		proposals: p.proposals,
+		includesDemoData: row.seed + p.seed > 0
 	};
 }
 

@@ -15,15 +15,6 @@ export type SearchHit =
 			rank: number;
 	  }
 	| {
-			type: 'post';
-			id: number;
-			title: string;
-			snippet: string;
-			meta: string;
-			href: string;
-			rank: number;
-	  }
-	| {
 			type: 'proposal';
 			id: number;
 			title: string;
@@ -33,19 +24,19 @@ export type SearchHit =
 			rank: number;
 	  };
 
-export const SEARCH_TYPES = ['all', 'concern', 'post', 'proposal'] as const;
+export const SEARCH_TYPES = ['all', 'concern', 'proposal'] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
 const LIMIT = 30;
 
-/** Full-text search across published concerns, posts and proposals, ranked by ts_rank. */
+/** Full-text search across published concerns and proposals, ranked by ts_rank. */
 export async function searchAll(text: string, type: SearchType) {
 	const q = orQuery(text);
-	const empty = { hits: [] as SearchHit[], counts: { concern: 0, post: 0, proposal: 0 } };
+	const empty = { hits: [] as SearchHit[], counts: { concern: 0, proposal: 0 } };
 	if (!q) return empty;
 	const tsq = sql`to_tsquery('english', ${q})`;
 
-	const [concerns, posts, proposals] = await Promise.all([
+	const [concerns, proposals] = await Promise.all([
 		db()
 			.select({
 				id: t.concern.id,
@@ -60,20 +51,6 @@ export async function searchAll(text: string, type: SearchType) {
 			.leftJoin(t.category, eq(t.category.id, t.concern.categoryId))
 			.where(and(eq(t.concern.visibility, 'published'), sql`${t.concern.search} @@ ${tsq}`))
 			.orderBy(sql`ts_rank(${t.concern.search}, ${tsq}) desc`)
-			.limit(LIMIT),
-		db()
-			.select({
-				id: t.post.id,
-				slug: t.post.slug,
-				title: t.post.title,
-				body: t.post.excerpt,
-				category: t.category.name,
-				rank: sql<number>`ts_rank(${t.post.search}, ${tsq})`
-			})
-			.from(t.post)
-			.leftJoin(t.category, eq(t.category.id, t.post.categoryId))
-			.where(and(eq(t.post.status, 'published'), sql`${t.post.search} @@ ${tsq}`))
-			.orderBy(sql`ts_rank(${t.post.search}, ${tsq}) desc`)
 			.limit(LIMIT),
 		db()
 			.select({
@@ -114,18 +91,6 @@ export async function searchAll(text: string, type: SearchType) {
 				rank: c.rank
 			});
 	}
-	if (type === 'all' || type === 'post') {
-		for (const p of posts)
-			hits.push({
-				type: 'post',
-				id: p.id,
-				title: p.title,
-				snippet: p.body,
-				meta: ['Blog post', p.category].filter(Boolean).join(', '),
-				href: `/blog/${p.slug}`,
-				rank: p.rank
-			});
-	}
 	if (type === 'all' || type === 'proposal') {
 		for (const p of proposals)
 			hits.push({
@@ -141,6 +106,6 @@ export async function searchAll(text: string, type: SearchType) {
 	hits.sort((a, b) => b.rank - a.rank);
 	return {
 		hits,
-		counts: { concern: concerns.length, post: posts.length, proposal: proposals.length }
+		counts: { concern: concerns.length, proposal: proposals.length }
 	};
 }

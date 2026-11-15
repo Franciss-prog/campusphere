@@ -19,10 +19,7 @@
 	const PUBLIC_NAV: NavItem[] = [
 		{ href: '/campaigns', label: 'Action Campaigns', icon: 'target' },
 		{ href: '/recommendations', label: 'Recommendations', icon: 'bulb' },
-		{ href: '/blog', label: 'Blog', icon: 'doc' },
-		{ href: '/concerns', label: 'Campus Concerns', icon: 'flag' },
-		{ href: '/solutions', label: 'Solution Hub', icon: 'hub' },
-		{ href: '/tracker', label: 'Impact Tracker', icon: 'chart' }
+		{ href: '/concerns', label: 'Campus Concerns', icon: 'flag' }
 	];
 	const STAFF_NAV: NavItem[] = [
 		{ href: '/admin', label: 'Dashboard', icon: 'grid' },
@@ -106,7 +103,7 @@
 				<input
 					type="search"
 					name="q"
-					placeholder="Search concerns, ideas, and posts"
+					placeholder="Search concerns, ideas, and solutions"
 					aria-label="Search"
 					value={page.url.pathname === '/search' ? (page.url.searchParams.get('q') ?? '') : ''}
 				/>

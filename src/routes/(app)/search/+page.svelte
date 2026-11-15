@@ -7,13 +7,12 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const total = $derived(data.counts.concern + data.counts.post + data.counts.proposal);
+	const total = $derived(data.counts.concern + data.counts.proposal);
 	const tabs = $derived(
 		(
 			[
 				['all', 'All', total],
 				['concern', 'Concerns and ideas', data.counts.concern],
-				['post', 'Blog posts', data.counts.post],
 				['proposal', 'Proposals', data.counts.proposal]
 			] as const
 		).map(([k, label, count]) => ({
@@ -30,7 +29,7 @@
 <h1 class="disp head">Search</h1>
 
 <form class="sbox" method="GET" role="search">
-	<label for="sq" class="sr-only">Search concerns, ideas, and posts</label>
+	<label for="sq" class="sr-only">Search concerns, ideas, and proposals</label>
 	<Icon name="search" size={20} />
 	<input
 		id="sq"
@@ -38,7 +37,7 @@
 		type="search"
 		name="q"
 		value={data.q}
-		placeholder="Search concerns, ideas, and posts"
+		placeholder="Search concerns, ideas, and proposals"
 	/>
 	{#if data.type !== 'all'}<input type="hidden" name="type" value={data.type} />{/if}
 	<button class="btn btn-p" type="submit">Search</button>

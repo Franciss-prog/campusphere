@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnimatedHeading from '#lib/components/motion/AnimatedHeading.svelte';
+	import HeroPhotos from '#lib/components/motion/HeroPhotos.svelte';
 	import CoreValuesCube from '#lib/components/motion/CoreValuesCube.svelte';
 	import Magnetic from '#lib/components/motion/Magnetic.svelte';
 	import ScrollWords from '#lib/components/motion/ScrollWords.svelte';
@@ -8,28 +9,52 @@
 	import CampaignCard from '#lib/components/campaigns/CampaignCard.svelte';
 	import Engage from '#lib/components/landing/Engage.svelte';
 	import Eyebrow from '#lib/components/landing/Eyebrow.svelte';
-	import LatestFeed from '#lib/components/landing/LatestFeed.svelte';
 	import Objectives from '#lib/components/landing/Objectives.svelte';
 	import ParticipatePaths from '#lib/components/landing/ParticipatePaths.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
-	import { CAMPAIGNS, CYCLE } from '#lib/content/site.ts';
-	import type { CampaignProgress } from '#lib/campaigns.ts';
-	import { plural } from '#lib/format.ts';
+	import Icon, { type IconName } from '#lib/components/ui/Icon.svelte';
+	import { CYCLE } from '#lib/content/site.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const reduce = reducedMotion();
 
-	// The page follows one flow: Awareness → Participation → Positive change.
+	// The page advocates the Vision, Mission and Core Values first; the platform (campaigns,
+	// concerns, recommendations) follows as the way to put them into practice.
 	const FLOW = [
-		{ id: 'discover', label: 'Discover', step: 'Awareness' },
-		{ id: 'participate', label: 'Participate', step: 'Participation' },
-		{ id: 'engage', label: 'Engage', step: 'Positive change' }
+		{ id: 'vision', label: 'Vision', step: 'Know where we are going' },
+		{ id: 'mission', label: 'Mission', step: 'Share what we do' },
+		{ id: 'values', label: 'Core Values', step: 'Live how we act' }
 	] as const;
 	const LINKS = [
 		...FLOW.map((f) => [`#${f.id}`, f.label] as const),
-		['/campaigns', 'Campaigns'] as const
+		['#get-involved', 'Get involved'] as const
 	];
+	const WAYS = [
+		{
+			href: '#campaigns',
+			icon: 'flag',
+			title: 'Join an Action Campaign',
+			text: 'Practice one value as a weekly habit.'
+		},
+		{
+			href: '/concerns/new',
+			icon: 'shield',
+			title: 'Report a concern',
+			text: 'Name what goes against the values. Anonymous.'
+		},
+		{
+			href: '/recommendations',
+			icon: 'bulb',
+			title: 'Share a recommendation',
+			text: 'Offer a fix the community can back.'
+		},
+		{
+			href: '#engage',
+			icon: 'chart',
+			title: 'See what changed',
+			text: 'Follow every concern from report to resolution.'
+		}
+	] as const;
 
 	// ---- Draggable notes (decorative; pointer only, hidden from assistive tech) ----
 	function draggable(node: HTMLElement) {
@@ -102,7 +127,8 @@
 		};
 	});
 
-	// Hero stickers: one pinned note per campaign (decorative; the cards below hold the links).
+	// Hero stickers: one pinned note per core value (decorative; the sections below hold the text
+	// and links).
 	const STICKERS = [
 		{ x: 'calc(100% - 570px)', y: '150px', r: '-3deg', d: '0s', s: '1.3s' },
 		{ x: 'calc(100% - 300px)', y: '124px', r: '3deg', d: '1.2s', s: '1.5s' },
@@ -110,28 +136,49 @@
 		{ x: 'calc(100% - 290px)', y: '400px', r: '-2.5deg', d: '2s', s: '1.9s' }
 	];
 
-	// Marquee: every campaign's suggested actions, so the band reads as a call to act.
-	const ACTIONS = CAMPAIGNS.flatMap((c) => c.actions.map((a) => a.replace(/\.$/, '')));
-	const marquee = [...ACTIONS, ...ACTIONS];
+	// Values with a campaign come first, so each pinned note can name one.
+	const notes = $derived(
+		data.statement.values
+			.map((v) => ({ v, c: data.campaigns.find((c) => c.coreValue === v.name) }))
+			.sort((a, b) => Number(!!b.c) - Number(!!a.c))
+			.slice(0, STICKERS.length)
+			.map(({ v, c }) => ({
+				key: v.name,
+				icon: (c?.icon ?? 'shield') as IconName,
+				focus: v.focus,
+				title: v.name,
+				text: v.text,
+				meta: c ? `Campaign: ${c.title}` : 'Live it every day'
+			}))
+	);
 
-	function stickerMeta(p: CampaignProgress): string {
-		const n = p.total + p.articles;
-		if (!n) return 'Be the first to join';
-		return plural(n, 'contribution') + (p.resolved ? ` · ${p.resolved} resolved` : '');
-	}
+	// Marquee: the core values on repeat, enough to fill wide screens.
+	const names = $derived(data.statement.values.map((v) => v.name));
+	const marquee = $derived.by(() => {
+		const filled = Array.from({ length: Math.ceil(10 / names.length) }, () => names).flat();
+		return [...filled, ...filled];
+	});
 </script>
 
 <svelte:head>
-	<title>Campusphere: ethics in action at Mabini Campus</title>
+	<title>Campusphere: live the Red Spartan values at Mabini Campus</title>
 	<meta
 		name="description"
-		content="Ethics in action for Batangas State University – Mabini Campus. Learn the values, join a campus campaign, report a concern or share an idea, and see what changes. No account, no names."
+		content="Know the Vision, share the Mission, live the Red Spartan Core Values of Batangas State University – Mabini Campus. Then put them to work: join a campaign, report a concern or share an idea. No account, no names."
 	/>
 </svelte:head>
 
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="hero on-dark" data-landing use:spotlight>
+	<HeroPhotos
+		photos={[
+			{ src: '/pictures/hero/yu-hall-front.webp', pos: '60% 45%' },
+			{ src: '/pictures/hero/yu-hall-ribbon.webp', pos: '70% 40%' },
+			{ src: '/pictures/hero/yu-hall-plaza.webp', pos: '60% 50%' }
+		]}
+		caption="Josefina L. Yu Hall · Mabini Campus"
+	/>
 	<nav aria-label="Main">
 		<a class="brand disp" href="/"
 			><span class="logo"><Icon name="chat" size={21} /></span>Campusphere</a
@@ -147,33 +194,34 @@
 				</li>
 			{/each}
 		</ul>
-		<Magnetic><a class="hbtn w sm" href="/concerns/new">Report a concern</a></Magnetic>
+		<Magnetic><a class="hbtn w sm" href="#get-involved">Get involved</a></Magnetic>
 	</nav>
 
 	<div class="hcopy" id="main">
-		<p class="badge"><Icon name="target" size={16} />Ethics in Action Campaign</p>
+		<p class="badge"><Icon name="target" size={16} />Vision · Mission · Core Values</p>
 		<AnimatedHeading
 			class="disp h1"
-			lines={['A better', 'campus starts', 'with you.']}
+			lines={['Live the', 'Red Spartan', 'values.']}
 			indents={['0', '2.5vw', '0.6vw']}
 		/>
 		<p class="tagline disp">
-			Connect. Share. Collaborate. <span class="u">Improve.</span>
+			Know the Vision. Share the Mission. <span class="u">Live the values.</span>
 		</p>
 		<p class="sub">
-			A platform for every Red Spartan to voice concerns, suggest solutions, and help build a
-			better, more responsible campus community. No account, no names.
+			Campusphere champions the Vision, Mission, and Core Values of Batangas State University –
+			Mabini Campus, and turns them into everyday habits every Red Spartan can practice.
 		</p>
 		<div class="cta-row">
 			<Magnetic
-				><a class="hbtn w" href="/campaigns">Take action<Icon name="arrow" size={18} /></a
+				><a class="hbtn w" href="#discover">Explore the values<Icon name="down" size={18} /></a
 				></Magnetic
 			>
 			<Magnetic
-				><a class="hbtn l" href="#discover">Learn more<Icon name="down" size={18} /></a></Magnetic
+				><a class="hbtn l" href="#get-involved">Get involved<Icon name="arrow" size={18} /></a
+				></Magnetic
 			>
 		</div>
-		<nav class="ribbon" aria-label="How Campusphere works">
+		<nav class="ribbon" aria-label="Vision, Mission, and Core Values">
 			<ol>
 				{#each FLOW as f, i (f.id)}
 					<li>
@@ -189,8 +237,8 @@
 	</div>
 
 	<div class="notes" aria-hidden="true">
-		{#each data.campaigns as c, i (c.slug)}
-			{@const pos = STICKERS[i % STICKERS.length]}
+		{#each notes as n, i (n.key)}
+			{@const pos = STICKERS[i]}
 			<div
 				class="sticker"
 				style="--x:{pos.x};--y:{pos.y};--r:{pos.r};--d:{pos.d};--s:{pos.s};--sw:250px"
@@ -199,18 +247,18 @@
 				<div class="in">
 					<i class="pin"></i>
 					<div class="shead">
-						<span class="sic"><Icon name={c.icon} size={20} /></span>
-						{#if c.chip}<span class="sval" class:focus={c.chip.focus}>{c.chip.name}</span>{/if}
+						<span class="sic"><Icon name={n.icon} size={20} /></span>
+						<span class="sval" class:focus={n.focus}>Core value</span>
 					</div>
-					<h4 class="disp">{c.title}</h4>
-					<p>{c.actions[0]}</p>
+					<h4 class="disp">{n.title}</h4>
+					<p>{n.text}</p>
 					<div class="meta">
-						<span>{stickerMeta(c.progress)}</span>
+						<span>{n.meta}</span>
 					</div>
 				</div>
 			</div>
 		{/each}
-		<div class="hint">Drag the campaigns around</div>
+		<div class="hint">Drag the values around</div>
 	</div>
 
 	<div class="marq" aria-hidden="true">
@@ -227,52 +275,65 @@
 </header>
 
 <main>
-	<!-- ===== 01 Discover · Awareness ===== -->
+	<!-- ===== Our foundation: Vision, Mission, Core Values ===== -->
 	<section class="vm" id="discover" aria-labelledby="vm-h">
-		<Eyebrow n="01" label="Discover" step="Awareness" />
+		<Eyebrow n="01" label="Our Foundation" step="Vision and Mission" />
 		<h2 id="vm-h" class="sr-only">Vision and mission</h2>
-		{#if data.statement?.vision || data.statement?.mission}
-			{#if data.statement.vision}
-				<div class="row">
-					<div class="tag disp">Vision</div>
-					<div>
-						<div class="intro">
-							From the <a href={data.pinnedSlug ? `/blog/${data.pinnedSlug}` : '/blog'}
-								>Campus Blog</a
-							>: what our university stands for.
-						</div>
-						<ScrollWords class="vis disp" text={data.statement.vision} />
-					</div>
+		<p class="lede disp">
+			Before any campaign or report, there is a promise: where our university is going, and how we
+			get there together.
+		</p>
+		<div class="row" id="vision">
+			<div class="tag disp">Vision</div>
+			<div>
+				<div class="intro">
+					Where Batangas State University is headed, and what every Red Spartan works toward.
 				</div>
-			{/if}
-			{#if data.statement.mission}
-				<div class="row">
-					<div class="tag disp">Mission</div>
-					<ScrollWords class="mis serif" text={data.statement.mission} />
-				</div>
-			{/if}
-		{:else}
-			<div class="panel fb">
-				<p>The university's vision and mission will appear here once they are published.</p>
-				<a class="btn btn-o" href="/about">How Campusphere works</a>
+				<ScrollWords class="vis disp" text={data.statement.vision} />
 			</div>
-		{/if}
+		</div>
+		<div class="row" id="mission">
+			<div class="tag disp">Mission</div>
+			<ScrollWords class="mis serif" text={data.statement.mission} />
+		</div>
 	</section>
 
-	<section class="vals on-dark" aria-labelledby="vals-h">
-		{#if data.statement?.values.length}
-			<CoreValuesCube
-				values={data.statement.values}
-				title="Red Spartan Core Values"
-				headingId="vals-h"
-			/>
-		{:else}
-			<h2 class="disp" id="vals-h">Red Spartan Core Values</h2>
-			<div class="panel fb">
-				<p>The core values will appear here once they are published.</p>
-				<a class="btn btn-o" href="/about">How Campusphere works</a>
-			</div>
-		{/if}
+	<section class="vals on-dark" id="values" aria-labelledby="vals-h">
+		<Eyebrow n="02" label="Our Foundation" step="Core Values" dark />
+		<p class="bridge">
+			Guided by the University Vision and Mission, we practice the Red Spartan Core Values through
+			responsible actions, collaboration, and service to our campus community.
+		</p>
+		<CoreValuesCube
+			values={data.statement.values}
+			title="Red Spartan Core Values"
+			headingId="vals-h"
+		/>
+	</section>
+
+	<!-- ===== In practice: the platform puts the values to work ===== -->
+	<section class="side" id="get-involved" aria-labelledby="side-h">
+		<div class="side-in">
+			<Eyebrow n="03" label="In Practice" step="Get involved" />
+			<h2 class="disp" id="side-h">Values are best learned by doing.</h2>
+			<p class="lead">
+				Campusphere puts the Core Values into practice. Every way to take part is optional and
+				anonymous, and each one contributes to a better campus.
+			</p>
+		</div>
+		<ol class="ways">
+			{#each WAYS as q, i (q.href)}
+				<li>
+					<a href={q.href}>
+						<span class="qn disp" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+						<span class="qic" aria-hidden="true"><Icon name={q.icon} size={22} /></span>
+						<b class="disp">{q.title}</b>
+						<span class="qt">{q.text}</span>
+						<span class="qgo" aria-hidden="true"><Icon name="arrow" size={18} /></span>
+					</a>
+				</li>
+			{/each}
+		</ol>
 	</section>
 
 	<section class="camps" id="campaigns" aria-labelledby="camps-h">
@@ -291,9 +352,7 @@
 
 	<Objectives />
 
-	<LatestFeed posts={data.latest.posts} concerns={data.latest.concerns} />
-
-	<!-- ===== 02 Participate · Participation ===== -->
+	<!-- ===== In practice: speak up ===== -->
 	<ParticipatePaths campaigns={data.campaigns} />
 
 	<section class="steps" aria-labelledby="steps-h">
@@ -312,27 +371,22 @@
 		<p class="more"><a class="lk" href="/about">Read how Campusphere works</a></p>
 	</section>
 
-	<!-- ===== 03 Engage · Positive change ===== -->
-	<Engage campaigns={data.campaigns} stats={data.stats} featured={data.featured} />
+	<!-- ===== In practice: see the change ===== -->
+	<Engage campaigns={data.campaigns} stats={data.stats} />
 
 	<section class="end on-dark" use:spotlight aria-labelledby="end-h">
-		<h2 class="disp" id="end-h">Your campus is listening.</h2>
+		<h2 class="disp" id="end-h">Live the values. Start anywhere.</h2>
 		<div class="row">
-			<p>No account. No names. Say what needs to change and let the community help fix it.</p>
-			<div class="btns">
-				<Magnetic><a class="hbtn w big" href="/concerns/new">Report a concern</a></Magnetic>
-				<Magnetic><a class="hbtn l big" href="/recommendations">Share a recommendation</a></Magnetic
-				>
-			</div>
+			<p>
+				Carry the Vision, Mission, and Core Values into class, the halls, and the community. When
+				something falls short, say so. No account, no names.
+			</p>
 		</div>
 		<footer>
 			<nav aria-label="Footer" class="fnav">
 				<a href="/campaigns">Action Campaigns</a>
-				<a href="/recommendations">Recommendations</a>
-				<a href="/blog">Blog</a>
+				<a href="/recommendations">Recommendations and Solutions</a>
 				<a href="/concerns">Concerns</a>
-				<a href="/solutions">Solution Hub</a>
-				<a href="/tracker">Impact Tracker</a>
 				<a href="/about">About</a>
 				<a href="/guidelines">Guidelines</a>
 				<a href="/privacy">Privacy</a>
@@ -358,8 +412,94 @@
 		}
 	}
 	#discover,
+	#vision,
+	#mission,
+	#values,
+	#get-involved,
 	#campaigns {
 		scroll-margin-top: 16px;
+	}
+	/* ---------- GET INVOLVED ---------- */
+	.side {
+		padding: 120px 64px 40px;
+		background: #fff;
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+		gap: 56px;
+		align-items: start;
+	}
+	.side h2 {
+		font-size: clamp(36px, 4.2vw, 64px);
+		line-height: 1;
+		letter-spacing: -0.04em;
+	}
+	.side .lead {
+		margin-top: 18px;
+		font-size: 19px;
+		line-height: 1.55;
+		color: var(--muted);
+		max-width: 520px;
+	}
+	.ways {
+		list-style: none;
+		display: grid;
+		gap: 12px;
+	}
+	.ways a {
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
+		grid-template-areas: 'n ic b go' 'n ic t go';
+		align-items: center;
+		column-gap: 16px;
+		padding: 18px 22px;
+		border: 1px solid var(--line);
+		border-radius: 18px;
+		background: #fff;
+		transition:
+			transform 0.4s var(--ease),
+			border-color 0.25s,
+			background 0.25s;
+	}
+	.ways a:hover {
+		transform: translateX(6px);
+		border-color: var(--red);
+		background: var(--rose);
+	}
+	.qn {
+		grid-area: n;
+		font-size: 30px;
+		color: var(--red);
+		letter-spacing: -0.04em;
+		min-width: 44px;
+	}
+	.qic {
+		grid-area: ic;
+		width: 46px;
+		height: 46px;
+		border-radius: 14px;
+		background: var(--tint);
+		color: var(--red);
+		display: grid;
+		place-items: center;
+	}
+	.ways b {
+		grid-area: b;
+		font-size: 20px;
+		letter-spacing: -0.02em;
+		color: var(--ink);
+	}
+	.qt {
+		grid-area: t;
+		font-size: 15px;
+		color: var(--muted);
+	}
+	.qgo {
+		grid-area: go;
+		color: var(--red);
+		transition: transform 0.3s var(--ease);
+	}
+	.ways a:hover .qgo {
+		transform: translateX(4px);
 	}
 	.skip {
 		position: absolute;
@@ -387,12 +527,14 @@
 		background: var(--red);
 		color: #fff6f3;
 		overflow: hidden;
+		isolation: isolate;
 		--mx: 70%;
 		--my: 30%;
 	}
 	.hero::before {
 		content: '';
 		position: absolute;
+		z-index: 1;
 		inset: 0;
 		pointer-events: none;
 		background: radial-gradient(
@@ -404,6 +546,7 @@
 	.hero::after {
 		content: '';
 		position: absolute;
+		z-index: 1;
 		inset: 0;
 		pointer-events: none;
 		opacity: 0.35;
@@ -498,10 +641,6 @@
 	.hbtn.sm {
 		padding: 12px 22px;
 		font-size: 15px;
-	}
-	.hbtn.big {
-		font-size: 20px;
-		padding: 22px 40px;
 	}
 	.hcopy {
 		position: relative;
@@ -673,7 +812,7 @@
 		box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
 	}
 	.sticker h4 {
-		font-size: 18px;
+		font-size: 22px;
 		line-height: 1.25;
 		margin: 11px 0 4px;
 		letter-spacing: -0.02em;
@@ -707,6 +846,11 @@
 		color: #fff;
 	}
 	.sticker p {
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 		font-size: 14px;
 		line-height: 1.45;
 		color: var(--muted);
@@ -773,20 +917,32 @@
 
 	/* ---------- VISION / MISSION ---------- */
 	.vm {
-		padding: 130px 64px 140px;
+		padding: 150px 64px 160px;
 		background: var(--rose);
+	}
+	.lede {
+		max-width: 820px;
+		margin-bottom: 90px;
+		font-size: clamp(26px, 2.6vw, 40px);
+		line-height: 1.2;
+		letter-spacing: -0.03em;
+		color: var(--ink);
 	}
 	.vm .row {
 		display: grid;
 		grid-template-columns: 260px minmax(0, 1fr);
 		gap: 40px;
 	}
+	.vm .row > :global(:last-child) {
+		border-left: 3px solid var(--red);
+		padding-left: 32px;
+	}
 	.vm .row + .row {
 		margin-top: 120px;
 	}
 	.tag {
-		font-size: 18px;
-		color: var(--red);
+		font-size: 22px;
+		color: var(--red-d);
 		padding-top: 16px;
 	}
 	.vm :global(.vis) {
@@ -805,24 +961,6 @@
 		color: var(--muted);
 		margin-bottom: 34px;
 		max-width: 480px;
-	}
-	.intro a {
-		color: var(--red-d);
-		font-weight: 600;
-		text-decoration: underline;
-	}
-
-	.fb {
-		max-width: 620px;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 16px;
-		color: var(--ink);
-		font-size: 17px;
-	}
-	.fb a:focus-visible {
-		outline-color: var(--red);
 	}
 
 	/* ---------- VALUES ---------- */
@@ -846,14 +984,15 @@
 		pointer-events: none;
 	}
 
-	.vals > h2 {
+	.bridge {
 		position: relative;
-		font-size: clamp(40px, 4.6vw, 72px);
-		line-height: 1;
-		margin-bottom: 28px;
-	}
-	.vals > .fb {
-		position: relative;
+		max-width: 760px;
+		margin-bottom: 72px;
+		padding-top: 22px;
+		border-top: 3px solid var(--red);
+		font-size: clamp(19px, 1.6vw, 23px);
+		line-height: 1.55;
+		color: #fff1ee;
 	}
 
 	/* ---------- CAMPAIGNS ---------- */
@@ -1011,15 +1150,10 @@
 		align-items: center;
 		gap: 30px;
 	}
-	.end .btns {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 14px;
-	}
 	.end p {
 		font-size: 21px;
 		color: #fff1ee;
-		max-width: 480px;
+		max-width: 640px;
 		line-height: 1.5;
 	}
 	footer {
@@ -1093,9 +1227,18 @@
 			grid-template-columns: 1fr;
 			margin-top: 32px;
 		}
-		.hbtn.big {
-			font-size: 17px;
-			padding: 18px 28px;
+		.side {
+			grid-template-columns: 1fr;
+			gap: 36px;
+			padding: 80px 16px 24px;
+		}
+		.ways a {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-areas: 'ic b go' 'ic t go';
+			padding: 16px;
+		}
+		.qn {
+			display: none;
 		}
 		.vm {
 			padding-top: 100px;
@@ -1104,6 +1247,15 @@
 		.vm .row {
 			grid-template-columns: 1fr;
 			gap: 6px;
+		}
+		.vm .row > :global(:last-child) {
+			padding-left: 18px;
+		}
+		.lede {
+			margin-bottom: 56px;
+		}
+		.bridge {
+			margin-bottom: 48px;
 		}
 		.vm .row + .row {
 			margin-top: 70px;

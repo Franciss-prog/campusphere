@@ -11,22 +11,12 @@ export type ConcernRow = {
 	categoryName: string | null;
 	createdAt: Date;
 };
-export type ArticleRow = {
-	slug: string;
-	title: string;
-	excerpt: string | null;
-	categoryName: string | null;
-	/** Already anonymized ("Campusphere team" or a per-post anonymous label). */
-	byline: string;
-	createdAt: Date;
-};
 
 export type CampaignSlug = (typeof CAMPAIGNS)[number]['slug'];
 
 export type CampaignProgress = {
 	/** False when the campaign's tag is missing from the database (counts are then all zero). */
 	tagExists: boolean;
-	articles: number;
 	concerns: number;
 	recommendations: number;
 	/** Resolved concerns and recommendations. */
@@ -45,7 +35,7 @@ export function findCampaign(slug: string | null | undefined): Campaign | null {
 export const CAMPAIGN_SLUGS: string[] = CAMPAIGNS.map((c) => c.slug);
 
 export function emptyProgress(tagExists = false): CampaignProgress {
-	return { tagExists, articles: 0, concerns: 0, recommendations: 0, resolved: 0, total: 0 };
+	return { tagExists, concerns: 0, recommendations: 0, resolved: 0, total: 0 };
 }
 
 export type ConcernCountRow = {
@@ -54,14 +44,12 @@ export type ConcernCountRow = {
 	n: number;
 	resolved: number;
 };
-export type PostCountRow = { slug: string; n: number };
 
 /** Turns grouped count rows into one progress entry per requested slug (zeros when absent). */
 export function shapeProgress(
 	slugs: readonly string[],
 	tagSlugs: readonly string[],
-	concernRows: readonly ConcernCountRow[],
-	postRows: readonly PostCountRow[]
+	concernRows: readonly ConcernCountRow[]
 ): Record<string, CampaignProgress> {
 	const tags = new Set(tagSlugs);
 	const out: Record<string, CampaignProgress> = {};
@@ -75,17 +63,12 @@ export function shapeProgress(
 		p.resolved += Number(r.resolved);
 		p.total += n;
 	}
-	for (const r of postRows) {
-		const p = out[r.slug];
-		if (p) p.articles += Number(r.n);
-	}
 	return out;
 }
 
-/** "2 articles · 5 concerns · 3 resolved". Empty string when there is nothing to show. */
+/** "5 concerns · 2 recommendations · 3 resolved". Empty string when there is nothing to show. */
 export function progressLine(p: CampaignProgress): string {
 	const parts: string[] = [];
-	if (p.articles) parts.push(plural(p.articles, 'article'));
 	if (p.concerns) parts.push(plural(p.concerns, 'concern'));
 	if (p.recommendations) parts.push(plural(p.recommendations, 'recommendation'));
 	if (p.resolved) parts.push(`${p.resolved.toLocaleString('en-US')} resolved`);

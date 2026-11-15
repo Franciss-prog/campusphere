@@ -5,8 +5,7 @@ import { db, pool, t } from '../db/index.ts';
 import { changeStatus, createConcern, getHistory, toggleConcernSupport } from './concerns.ts';
 import { fileReport } from './moderation.ts';
 import { createProposal, setAdopted, toggleProposalSupport } from './proposals.ts';
-import { toggleReaction } from './posts.ts';
-import { addComment } from './comments.ts';
+import { addComment, toggleHelpful } from './comments.ts';
 import { getSettings } from '../settings.ts';
 
 if (process.env.NEON_BRANCH === 'production') {
@@ -137,7 +136,7 @@ describe('duplicate prevention', () => {
 		});
 		if (!c.ok) throw new Error(c.message);
 		const tok = token();
-		expect((await toggleReaction('comment', c.id, tok))?.supportCount).toBe(1);
+		expect((await toggleHelpful(c.id, tok))?.supportCount).toBe(1);
 		await expect(
 			db()
 				.insert(t.reaction)
@@ -240,7 +239,7 @@ describe('schema v2 integrity', () => {
 			tokenHash: token(),
 			visibility: 'published'
 		});
-		await toggleReaction('comment', root.id, token());
+		await toggleHelpful(root.id, token());
 		await fileReport({
 			targetType: 'comment',
 			targetId: root.id,

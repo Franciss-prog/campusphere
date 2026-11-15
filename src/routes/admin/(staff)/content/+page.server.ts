@@ -7,12 +7,12 @@ import { moderate } from '#lib/server/services/moderation.ts';
 import { oneOf } from '#lib/server/query.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const TYPES = ['post', 'proposal', 'comment'] as const;
+const TYPES = ['proposal', 'comment'] as const;
 const VIS = ['all', 'published', 'pending', 'hidden'] as const;
 
 export const load: PageServerLoad = async (event) => {
 	requireStaff(event);
-	const type = oneOf(event.url, 'type', TYPES, 'post');
+	const type = oneOf(event.url, 'type', TYPES, 'proposal');
 	const vis = oneOf(event.url, 'vis', VIS, 'all');
 	let rows: {
 		id: number;
@@ -25,27 +25,7 @@ export const load: PageServerLoad = async (event) => {
 	}[];
 	const reports = (tt: string, col: unknown) =>
 		sql<number>`(select count(*)::int from ${t.report} r where r.target_type = ${tt} and r.target_id = ${col} and r.status = 'open')`;
-	if (type === 'post') {
-		const r = await db()
-			.select({
-				id: t.post.id,
-				title: t.post.title,
-				slug: t.post.slug,
-				visibility: t.post.status,
-				createdAt: t.post.createdAt,
-				official: t.post.isOfficial,
-				reports: reports('post', t.post.id)
-			})
-			.from(t.post)
-			.where(vis === 'all' ? undefined : eq(t.post.status, vis))
-			.orderBy(desc(t.post.createdAt))
-			.limit(100);
-		rows = r.map((x) => ({
-			...x,
-			context: x.official ? 'Official post' : 'Blog post',
-			href: `/blog/${x.slug}`
-		}));
-	} else if (type === 'proposal') {
+	if (type === 'proposal') {
 		const r = await db()
 			.select({
 				id: t.proposal.id,

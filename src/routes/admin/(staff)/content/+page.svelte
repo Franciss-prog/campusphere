@@ -13,7 +13,6 @@
 	const tabs = $derived(
 		(
 			[
-				['post', 'Blog posts'],
 				['proposal', 'Proposals'],
 				['comment', 'Comments']
 			] as const
@@ -35,7 +34,7 @@
 <Banner
 	variant="staff"
 	title="Content"
-	subtitle="Posts, proposals, and comments. Hide or restore anything; every action is logged."
+	subtitle="Proposals and comments. Hide or restore anything; every action is logged."
 />
 
 {#if f?.message}<p class="flash mt-5 {f.ok ? 'ok' : 'bad'}" role="status">{f.message}</p>{/if}

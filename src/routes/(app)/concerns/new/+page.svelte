@@ -231,8 +231,8 @@
 		</div>
 		<div class="notice">
 			<b>Good to know</b>
-			Campusphere does not change university policy by itself. Concerns are reviewed and coordinated with
-			the right offices.
+			Campusphere does not change university policy by itself. Moderators review submissions and may share
+			them with the appropriate university office for consideration.
 		</div>
 	</aside>
 </div>

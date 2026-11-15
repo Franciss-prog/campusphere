@@ -127,33 +127,39 @@ test('action campaigns render and unknown slugs return 404', async ({ page }) =>
 	expect(res?.status()).toBe(404);
 });
 
-// Landing: campaign-first hero, its two calls to action, and the flow anchors.
-test('landing page shows the flow sections and hero actions', async ({ page }) => {
+// Landing: values-first hero, its two calls to action, and the Get involved section.
+test('landing page advocates the values and links the ways to get involved', async ({ page }) => {
 	await page.goto('/');
 	await expect(
-		page.getByRole('heading', { level: 1, name: 'A better campus starts with you.' })
+		page.getByRole('heading', { level: 1, name: 'Live the Red Spartan values.' })
 	).toBeVisible();
-	for (const id of ['discover', 'campaigns', 'participate', 'engage']) {
+	for (const id of ['discover', 'values', 'get-involved', 'campaigns', 'participate', 'engage']) {
 		await expect(page.locator(`#${id}`)).toHaveCount(1);
 	}
 	const hero = page.locator('.hcopy');
-	await expect(hero.getByText('Ethics in Action Campaign')).toBeVisible();
-	await expect(hero.getByRole('link', { name: 'Take action' })).toHaveAttribute(
+	await expect(hero.getByText('Vision · Mission · Core Values')).toBeVisible();
+	await expect(hero.getByRole('link', { name: 'Explore the values' })).toHaveAttribute(
 		'href',
-		'/campaigns'
+		'#discover'
 	);
-	await expect(hero.getByRole('link', { name: 'Learn more' })).toHaveAttribute('href', '#discover');
-	const ribbon = page.getByRole('navigation', { name: 'How Campusphere works' });
+	await expect(hero.getByRole('link', { name: 'Get involved' })).toHaveAttribute(
+		'href',
+		'#get-involved'
+	);
+	const ribbon = page.getByRole('navigation', { name: 'Vision, Mission, and Core Values' });
 	for (const [name, href] of [
-		['Discover', '#discover'],
-		['Participate', '#participate'],
-		['Engage', '#engage']
+		['Vision', '#vision'],
+		['Mission', '#mission'],
+		['Core Values', '#values']
 	]) {
 		await expect(ribbon.getByRole('link', { name: new RegExp(name) })).toHaveAttribute(
 			'href',
 			href
 		);
 	}
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Values are best learned by doing.' })
+	).toBeVisible();
 	await expect(
 		page.getByRole('heading', {
 			level: 2,

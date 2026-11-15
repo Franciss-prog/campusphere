@@ -10,19 +10,42 @@ import { hit } from '#lib/server/ratelimit.ts';
 import { addressHash } from '#lib/server/anon.ts';
 import {
 	CONCERN_SORTS,
+	concernCategories,
 	createConcern,
 	isDuplicateConcern,
 	listConcerns,
 	statusCounts
 } from '#lib/server/services/concerns.ts';
+import {
+	listProposals,
+	PROPOSAL_SORTS,
+	proposalCountsByCategory
+} from '#lib/server/services/proposals.ts';
 import { campaignTagIds } from '#lib/server/services/campaigns.ts';
-import { supportConcernAction } from '#lib/server/actions.ts';
+import { supportConcernAction, supportProposalAction } from '#lib/server/actions.ts';
 import { findCampaign } from '#lib/campaigns.ts';
 import { CAMPAIGNS } from '#lib/content/site.ts';
-import { oneOf, pageParam, statusParam } from '#lib/server/query.ts';
+import { oneOf, pageParam, slugParam, statusParam } from '#lib/server/query.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+// Two views on one page: community ideas (recommendations) and the fixes proposed on concerns
+// (formerly the Solution Hub, still reachable at /solutions through a redirect).
+const VIEWS = ['ideas', 'solutions'] as const;
+
+async function loadSolutions(url: URL, anonHash: string | null) {
+	const category = slugParam(url, 'category');
+	const sort = oneOf(url, 'sort', PROPOSAL_SORTS, 'supported');
+	const [list, counts, categories] = await Promise.all([
+		listProposals({ category, sort, page: pageParam(url), perPage: 8 }, anonHash),
+		proposalCountsByCategory(),
+		concernCategories()
+	]);
+	return { view: 'solutions' as const, list, counts, categories, category, sort };
+}
+
 export const load: PageServerLoad = async ({ url, locals }) => {
+	const view = oneOf(url, 'view', VIEWS, 'ideas');
+	if (view === 'solutions') return loadSolutions(url, locals.anonHash);
 	const status = statusParam(url);
 	const sort = oneOf(url, 'sort', CONCERN_SORTS, 'supported');
 	const [list, counts, tagIds] = await Promise.all([
@@ -40,7 +63,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	}));
 	const pre = findCampaign(url.searchParams.get('campaign'));
 	const campaign = pre && tagIds[pre.slug] ? pre.slug : null;
-	return { list, counts, status, sort, campaigns, campaign };
+	return { view: 'ideas' as const, list, counts, status, sort, campaigns, campaign };
 };
 
 const schema = z.object({ idea: text('Your idea', 15, 1000) });
@@ -114,5 +137,6 @@ export const actions: Actions = {
 		});
 		redirect(303, `/concerns/${id}?posted=${g.visibility}`);
 	},
-	support: supportConcernAction
+	support: supportConcernAction,
+	supportProposal: supportProposalAction
 };

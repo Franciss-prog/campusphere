@@ -22,15 +22,6 @@ export const STATUS_LABEL: Record<ConcernStatus, string> = {
 	closed: 'Closed / Not Feasible'
 };
 
-/** Statuses shown as columns on the Impact Tracker board. */
-export const BOARD_STATUSES: ConcernStatus[] = [
-	'under_review',
-	'in_discussion',
-	'action_planned',
-	'in_progress',
-	'resolved'
-];
-
 /** Linear stages for the 7-segment progress bar (Closed counts as the last stage). */
 export function stageOf(status: ConcernStatus): number {
 	return STATUSES.indexOf(status) + 1;

@@ -65,8 +65,8 @@ src/
     +layout.svelte           global CSS, fonts
     (landing)/+page.svelte   `/` (no sidebar)
     (app)/+layout.svelte     public shell
-      recommendations, concerns, concerns/new, concerns/[id], solutions, tracker,
-      blog, blog/new, blog/[slug], search, about, guidelines, privacy
+      recommendations, concerns, concerns/new, concerns/[id],
+      search, about, guidelines, privacy
     admin/login              bare sign-in
     admin/(staff)/+layout    staff shell (guarded)
       +page (dashboard), moderation, concerns, content, taxonomy, users
@@ -106,36 +106,32 @@ and `audit_log`; note required for Closed / Not Feasible. Same rule enforced in 
 
 ## 6. Route map and page patterns
 
-| Route                               | Pattern              | Prototype              |
-| ----------------------------------- | -------------------- | ---------------------- |
-| `/`                                 | Landing              | landing D              |
-| `/campaigns`                        | List / Index (cards) | new (Action Campaigns) |
-| `/campaigns/[slug]`                 | Detail               | new (Action Campaigns) |
-| `/recommendations`                  | List / Index (cards) | `s-recs`               |
-| `/concerns`                         | List / Index (table) | `s-concerns`           |
-| `/concerns/new`                     | Form                 | `s-new`                |
-| `/concerns/[id]`                    | Detail               | `s-detail`             |
-| `/solutions`                        | List / Index         | `s-hub`                |
-| `/tracker`                          | Board (read-only)    | `s-tracker`            |
-| `/blog`                             | List / Index         | `s-blog`               |
-| `/blog/new`                         | Form                 | extends `s-new`        |
-| `/blog/[slug]`                      | Article              | `s-post`               |
-| `/search`                           | List / Index         | extends `s-concerns`   |
-| `/about`, `/guidelines`, `/privacy` | Content page         | `s-about`              |
-| `/admin/login`                      | Form (auth)          | `s-login`              |
-| `/admin`                            | Dashboard            | `s-dash`               |
-| `/admin/moderation`                 | Split pane           | `s-admin`              |
-| `/admin/concerns`                   | List + slide-over    | `s-acon`               |
-| `/admin/content`                    | List (table)         | extends `s-acon`       |
-| `/admin/taxonomy`                   | Settings             | `s-tax`                |
-| `/admin/users`                      | List                 | `s-users`              |
+| Route                               | Pattern              | Prototype                            |
+| ----------------------------------- | -------------------- | ------------------------------------ |
+| `/`                                 | Landing              | landing D                            |
+| `/campaigns`                        | List / Index (cards) | new (Action Campaigns)               |
+| `/campaigns/[slug]`                 | Detail               | new (Action Campaigns)               |
+| `/recommendations`                  | List / Index (cards) | `s-recs`                             |
+| `/concerns`                         | List / Index (table) | `s-concerns`                         |
+| `/concerns/new`                     | Form                 | `s-new`                              |
+| `/concerns/[id]`                    | Detail               | `s-detail`                           |
+| `/solutions`                        | Redirect             | to `/recommendations?view=solutions` |
+| `/search`                           | List / Index         | extends `s-concerns`                 |
+| `/about`, `/guidelines`, `/privacy` | Content page         | `s-about`                            |
+| `/admin/login`                      | Form (auth)          | `s-login`                            |
+| `/admin`                            | Dashboard            | `s-dash`                             |
+| `/admin/moderation`                 | Split pane           | `s-admin`                            |
+| `/admin/concerns`                   | List + slide-over    | `s-acon`                             |
+| `/admin/content`                    | List (table)         | extends `s-acon`                     |
+| `/admin/taxonomy`                   | Settings             | `s-tax`                              |
+| `/admin/users`                      | List                 | `s-users`                            |
 
 ### Action Campaigns (Ethics in Action)
 
 - Copy is static in v1: `CAMPAIGNS` (slug, title, summary, coreValue, actions), `OBJECTIVES` and
   `PARTICIPATE` in `src/lib/content/site.ts`. The field names are the future `campaign` table columns.
 - Content links to a campaign through the shared `tag` table (tag slug = campaign slug), so there
-  is no migration. `/concerns/new`, `/recommendations` and `/blog/new` accept `?campaign=<slug>`;
+  is no migration. `/concerns/new` and `/recommendations` accept `?campaign=<slug>`;
   the recommendations form also has an optional campaign select. Unknown slugs are ignored.
 - `src/lib/campaigns.ts` holds pure helpers (slug lookup, progress shaping, captions, value chip);
   `src/lib/server/services/campaigns.ts` runs the grouped counts (`campaignProgress`) and feeds
@@ -161,9 +157,9 @@ and `audit_log`; note required for Closed / Not Feasible. Same rule enforced in 
 1. Foundation: tokens, fonts, shell, wrappers, this plan, `.env.example`
 2. Database: schema, migrations, seed (categories, tags, official post, concerns across all statuses, proposals)
 3. Anonymous identity + safety layer
-4. Concerns + Impact Tracker (incl. recommendations)
-5. Solution Hub
-6. Blog
+4. Concerns + recommendations (Impact Tracker removed 2026-11-15)
+5. Solution Hub (merged into `/recommendations?view=solutions` on 2026-11-15)
+6. Blog (removed 2026-11-15: Vision, Mission and Core Values now live in `src/lib/university.ts`; the `post` table is kept but unused)
 7. Search, filters, taxonomy
 8. Moderation + reporting
 9. Staff auth + admin

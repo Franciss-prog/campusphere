@@ -18,8 +18,11 @@ export const CYCLE = [
 	{ title: 'Identify', text: 'You run into a problem on campus.' },
 	{ title: 'Report', text: 'Post it anonymously in under a minute.' },
 	{ title: 'Collaborate', text: 'Others add context and propose solutions.' },
-	{ title: 'Take action', text: 'The right university office reviews and acts.' },
-	{ title: 'Improve', text: 'The outcome is published for everyone.' }
+	{
+		title: 'Review',
+		text: 'Submissions are reviewed by Campusphere moderators and may be shared with the appropriate university office for consideration.'
+	},
+	{ title: 'Improve', text: 'Outcomes are published here when they are recorded.' }
 ] as const;
 
 export const PERSONAL_DETAILS_WARNING =

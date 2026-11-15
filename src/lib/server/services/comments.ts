@@ -198,3 +198,42 @@ export async function bumpCommentCount(
 			.where(eq(t.post.id, parentId));
 	}
 }
+
+/** Toggles "Helpful" on a published comment. One per browser per comment. */
+export async function toggleHelpful(commentId: number, tokenHash: string, type = 'like') {
+	return db().transaction(async (tx) => {
+		const exists = await tx
+			.select({ id: t.comment.id })
+			.from(t.comment)
+			.where(and(eq(t.comment.id, commentId), eq(t.comment.visibility, 'published')));
+		if (!exists.length) return null;
+		const inserted = await tx
+			.insert(t.reaction)
+			.values({ targetType: 'comment', targetId: commentId, type, tokenHash })
+			.onConflictDoNothing()
+			.returning({ id: t.reaction.id });
+		if (!inserted.length) {
+			await tx
+				.delete(t.reaction)
+				.where(
+					and(
+						eq(t.reaction.targetType, 'comment'),
+						eq(t.reaction.targetId, commentId),
+						eq(t.reaction.type, type),
+						eq(t.reaction.tokenHash, tokenHash)
+					)
+				);
+		}
+		const [row] = await tx
+			.select({ n: sql<number>`count(*)::int` })
+			.from(t.reaction)
+			.where(
+				and(
+					eq(t.reaction.targetType, 'comment'),
+					eq(t.reaction.targetId, commentId),
+					eq(t.reaction.type, type)
+				)
+			);
+		return { supported: inserted.length > 0, supportCount: row.n };
+	});
+}

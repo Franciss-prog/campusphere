@@ -24,8 +24,8 @@
 	<p class="l">
 		A better campus is not built by one person. It is built by a community willing to contribute.
 		Campusphere is not a complaint box: it asks everyone to help find the fix. Read the university's
-		<a class="underline" href="/blog">vision, mission, and core values</a>: Patriotism, Service,
-		Integrity, Resilience, Excellence, and Faith.
+		<a class="underline" href="/#discover">vision, mission, and core values</a>: Patriotism,
+		Service, Integrity, Resilience, Excellence, and Faith.
 	</p>
 
 	<h2 class="disp">Your privacy</h2>
@@ -53,9 +53,10 @@
 
 	<h2 class="disp">What Campusphere can and cannot do</h2>
 	<div class="notice mt-5">
-		<b>We coordinate. Offices decide.</b>
-		Campusphere does not authorize changes to university policy, facilities, or services. Concerns that
-		need action are reviewed and coordinated with the appropriate university offices. Coordinating office:
+		<b>We are not a university office.</b>
+		Campusphere does not authorize changes to university policy, facilities, or services. Submissions
+		are reviewed by Campusphere moderators and may be shared with the appropriate university office for
+		consideration. Coordinating office:
 		<i>{OFFICES.coordination.name}</i>. Contact: <i>{OFFICES.coordination.contact}</i>.
 	</div>
 	<div class="notice">

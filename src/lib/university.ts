@@ -1,54 +1,31 @@
-// Extracts Vision, Mission and Core values from the pinned official blog post's Markdown,
-// so the landing page and the article render them from real content, not hard-coded markup.
+// The university's Vision, Mission and Core Values. Fixed content: the landing page, campaigns
+// and About page all render from here.
 
 export type CoreValue = { name: string; text: string; focus: boolean };
 export type UniversityStatement = {
-	vision: string | null;
-	mission: string | null;
+	vision: string;
+	mission: string;
 	values: CoreValue[];
 };
 
 /** The value Campusphere is built on; highlighted wherever values are listed. */
 export const FOCUS_VALUE = 'Service';
 
-function section(md: string, heading: string): string | null {
-	const re = new RegExp(`^##\\s+${heading}\\s*$([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, 'im');
-	const m = md.match(re);
-	return m ? m[1].trim() : null;
-}
+const VALUES: [name: string, text: string][] = [
+	['Patriotism', 'Responsibility toward the university community.'],
+	[
+		'Service',
+		'Collaboration and assistance among campus members. This is the value Campusphere is built on.'
+	],
+	['Integrity', 'Honest reporting and transparent progress updates.'],
+	['Resilience', 'Developing solutions to overcome campus challenges.'],
+	['Excellence', 'Supporting continuous improvement of campus services.'],
+	['Faith', 'Compassion, respect, and responsibility.']
+];
 
-function unquote(block: string): string {
-	return block
-		.split('\n')
-		.map((l) => l.replace(/^>\s?/, ''))
-		.join(' ')
-		.replace(/\s+/g, ' ')
-		.trim();
-}
-
-export function parseUniversityStatement(md: string): UniversityStatement {
-	const vision = section(md, 'Vision');
-	const mission = section(md, 'Mission');
-	const valuesBlock = section(md, 'Core values') ?? '';
-	const values: CoreValue[] = [];
-	for (const line of valuesBlock.split('\n')) {
-		const m = line.match(/^\s*[-*]\s+\*\*(.+?)\*\*\s*[:–-]?\s*(.*)$/);
-		if (m)
-			values.push({ name: m[1].trim(), text: m[2].trim(), focus: m[1].trim() === FOCUS_VALUE });
-	}
-	return {
-		vision: vision ? unquote(vision) : null,
-		mission: mission ? unquote(mission) : null,
-		values
-	};
-}
-
-/** Markdown of every `##` section other than Vision, Mission and Core values. */
-export function otherSections(md: string): string {
-	const parts = md.split(/^(?=##\s)/m);
-	return parts
-		.filter((p) => !/^##\s+(Vision|Mission|Core values)\s*$/im.test(p.split('\n')[0]))
-		.filter((p) => p.trim().startsWith('##'))
-		.join('\n')
-		.trim();
-}
+export const UNIVERSITY: UniversityStatement = {
+	vision: 'A premier national university that develops leaders in the global knowledge economy.',
+	mission:
+		'A university committed to producing leaders by providing a 21st century learning environment through innovations in education, multidisciplinary research, and community and industry partnerships in order to nurture the spirit of nationhood, propel the national economy, and engage the world for sustainable development.',
+	values: VALUES.map(([name, text]) => ({ name, text, focus: name === FOCUS_VALUE }))
+};

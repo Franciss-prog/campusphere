@@ -1,43 +1,31 @@
 <script lang="ts">
 	import StatusPill from '#lib/components/ui/StatusPill.svelte';
 	import { timeAgo } from '#lib/format.ts';
-	import type { ArticleRow, ConcernRow } from '#lib/campaigns.ts';
+	import type { ConcernRow } from '#lib/campaigns.ts';
 
 	// Compact link rows for feeds: read-only (no support buttons or forms).
 	type Props = {
 		empty: string;
 		emptyAction?: { href: string; label: string };
-	} & ({ kind: 'article'; items: ArticleRow[] } | { kind: 'concern'; items: ConcernRow[] });
+		items: ConcernRow[];
+	};
 	let props: Props = $props();
 </script>
 
 {#if props.items.length}
 	<ul class="rows">
-		{#if props.kind === 'article'}
-			{#each props.items as a (a.slug)}
-				<li>
-					<a href="/blog/{a.slug}">
-						<b>{a.title}</b>
-						<span class="meta"
-							>{[a.categoryName, a.byline, timeAgo(a.createdAt)].filter(Boolean).join(' · ')}</span
-						>
-					</a>
-				</li>
-			{/each}
-		{:else}
-			{#each props.items as c (c.id)}
-				<li>
-					<a href="/concerns/{c.id}">
-						<b>{c.title}</b>
-						<span class="meta"
-							><StatusPill status={c.status} /><span
-								>{[c.categoryName, timeAgo(c.createdAt)].filter(Boolean).join(' · ')}</span
-							></span
-						>
-					</a>
-				</li>
-			{/each}
-		{/if}
+		{#each props.items as c (c.id)}
+			<li>
+				<a href="/concerns/{c.id}">
+					<b>{c.title}</b>
+					<span class="meta"
+						><StatusPill status={c.status} /><span
+							>{[c.categoryName, timeAgo(c.createdAt)].filter(Boolean).join(' · ')}</span
+						></span
+					>
+				</a>
+			</li>
+		{/each}
 	</ul>
 {:else}
 	<div class="empty">

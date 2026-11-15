@@ -33,11 +33,11 @@ describe('findCampaign', () => {
 
 describe('shapeProgress', () => {
 	it('fills zeros for every slug and marks missing tags', () => {
-		const p = shapeProgress(['a', 'b'], ['a'], [], []);
+		const p = shapeProgress(['a', 'b'], ['a'], []);
 		expect(p.a).toEqual(emptyProgress(true));
 		expect(p.b).toEqual(emptyProgress(false));
 	});
-	it('sums kinds, resolved and articles, and ignores slugs not requested', () => {
+	it('sums kinds and resolved, and ignores slugs not requested', () => {
 		const p = shapeProgress(
 			['a'],
 			['a', 'z'],
@@ -45,22 +45,30 @@ describe('shapeProgress', () => {
 				{ slug: 'a', kind: 'concern', n: 5, resolved: 2 },
 				{ slug: 'a', kind: 'recommendation', n: 3, resolved: 1 },
 				{ slug: 'z', kind: 'concern', n: 9, resolved: 9 }
-			],
-			[
-				{ slug: 'a', n: 4 },
-				{ slug: 'z', n: 1 }
 			]
 		);
 		expect(p).toEqual({
-			a: { tagExists: true, articles: 4, concerns: 5, recommendations: 3, resolved: 3, total: 8 }
+			a: { tagExists: true, concerns: 5, recommendations: 3, resolved: 3, total: 8 }
 		});
+	});
+	it('counts an item once under each campaign it is tagged with', () => {
+		// One concern tagged with both campaigns arrives as one grouped row per tag.
+		const p = shapeProgress(
+			['a', 'b'],
+			['a', 'b'],
+			[
+				{ slug: 'a', kind: 'concern', n: 1, resolved: 1 },
+				{ slug: 'b', kind: 'concern', n: 1, resolved: 1 }
+			]
+		);
+		expect(p.a.total + p.b.total).toBe(2);
+		expect(p.a.resolved + p.b.resolved).toBe(2);
 	});
 	it('coerces numeric strings from the driver', () => {
 		const p = shapeProgress(
 			['a'],
 			['a'],
-			[{ slug: 'a', kind: 'concern', n: '2' as unknown as number, resolved: '1' as never }],
-			[]
+			[{ slug: 'a', kind: 'concern', n: '2' as unknown as number, resolved: '1' as never }]
 		);
 		expect(p.a.total).toBe(2);
 		expect(p.a.resolved).toBe(1);
@@ -72,13 +80,12 @@ describe('progress text', () => {
 		expect(
 			progressLine({
 				tagExists: true,
-				articles: 12,
 				concerns: 5,
 				recommendations: 0,
 				resolved: 3,
 				total: 5
 			})
-		).toBe('12 articles · 5 concerns · 3 resolved');
+		).toBe('5 concerns · 3 resolved');
 		expect(progressLine(emptyProgress(true))).toBe('');
 	});
 	it('captions the resolved bar in words', () => {

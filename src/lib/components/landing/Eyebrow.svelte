@@ -1,6 +1,6 @@
 <script lang="ts">
-	// "01 Discover · Awareness": marks where a section sits in the Awareness → Participation →
-	// Positive change flow.
+	// "01 Our Foundation · Vision and Mission": marks where a section sits on the page
+	// (Our Foundation: Vision, Mission, Core Values; In Practice: the platform features).
 	let {
 		n,
 		label,

@@ -2,16 +2,20 @@
 	import CountUp from '#lib/components/motion/CountUp.svelte';
 	import ResolvedBar from '#lib/components/campaigns/ResolvedBar.svelte';
 	import Eyebrow from './Eyebrow.svelte';
-	import { progressLine, type ArticleRow, type CampaignCardData } from '#lib/campaigns.ts';
+	import { progressLine, type CampaignCardData } from '#lib/campaigns.ts';
 
 	let {
 		campaigns,
-		stats,
-		featured
+		stats
 	}: {
 		campaigns: CampaignCardData[];
-		stats: { concerns: number; recommendations: number; resolved: number; proposals: number };
-		featured: ArticleRow | null;
+		stats: {
+			concerns: number;
+			recommendations: number;
+			resolved: number;
+			proposals: number;
+			includesDemoData: boolean;
+		};
 	} = $props();
 
 	const STATS = $derived([
@@ -23,7 +27,7 @@
 </script>
 
 <section class="eng" id="engage" aria-labelledby="eng-h">
-	<Eyebrow n="03" label="Engage" step="Positive change" />
+	<Eyebrow n="05" label="In Practice" step="See the change" />
 	<h2 class="disp" id="eng-h">See what changes.</h2>
 	<p class="lead">
 		Every campaign is a lesson and a record. Follow its progress, read what others learned, and add
@@ -33,7 +37,11 @@
 	<div class="grid">
 		<div class="panel">
 			<h3 class="disp">Campaign progress</h3>
-			<p class="sub">Resolved concerns and recommendations, out of everything posted under each.</p>
+			<p class="sub">
+				Resolved concerns and recommendations, out of everything posted under each campaign. Counts
+				only items posted under a campaign. Some items belong to none or to more than one, so these
+				do not add up to the overall totals.
+			</p>
 			<ul class="prog">
 				{#each campaigns as c (c.slug)}
 					{@const line = progressLine(c.progress)}
@@ -51,6 +59,7 @@
 		<div class="side">
 			<div class="panel">
 				<h3 class="disp">Community contributions</h3>
+				<p class="sub">Overall totals for everything published, under a campaign or not.</p>
 				<dl class="stats">
 					{#each STATS as [label, n] (label)}
 						<div>
@@ -59,21 +68,21 @@
 						</div>
 					{/each}
 				</dl>
+				{#if stats.includesDemoData}
+					<p class="demo">
+						Includes demonstration data for this project. Sample items are not real campus reports.
+					</p>
+				{/if}
 			</div>
 
 			<div class="panel read">
-				<h3 class="disp">Read and write</h3>
-				{#if featured}
-					<p class="fl">Featured article</p>
-					<a class="ft" href="/blog/{featured.slug}">{featured.title}</a>
-					{#if featured.excerpt}<p class="ex">{featured.excerpt}</p>{/if}
-				{:else}
-					<p class="sub">No articles yet. Share what you know about campus life.</p>
-				{/if}
+				<h3 class="disp">Follow it through</h3>
+				<p class="sub">
+					Back the fixes people propose, and follow each concern from report to resolution.
+				</p>
 				<div class="acts">
-					<a class="btn btn-p" href="/blog">Read the blog</a>
-					<a class="btn btn-o" href="/blog/new">Write an article</a>
-					<a class="btn btn-o" href="/solutions">Join the discussion</a>
+					<a class="btn btn-p" href="/recommendations?view=solutions">See proposed solutions</a>
+					<a class="btn btn-o" href="/concerns">Follow the concerns</a>
 				</div>
 			</div>
 		</div>
@@ -158,31 +167,13 @@
 		line-height: 1;
 		color: var(--red);
 	}
-	.fl {
-		margin-top: 14px;
-		font-size: 12.5px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--muted);
-	}
-	.ft {
-		display: inline-block;
-		margin-top: 4px;
-		font-family: var(--font-display);
-		font-weight: 700;
-		font-size: 22px;
-		line-height: 1.2;
-		letter-spacing: -0.02em;
-	}
-	.ft:hover {
-		color: var(--red);
-	}
-	.ex {
-		margin-top: 8px;
-		color: var(--muted);
-		font-size: 15.5px;
+	.demo {
+		margin-top: 18px;
+		padding-top: 14px;
+		border-top: 1px solid var(--line);
+		font-size: 14px;
 		line-height: 1.5;
+		color: var(--muted);
 	}
 	.acts {
 		margin-top: 20px;

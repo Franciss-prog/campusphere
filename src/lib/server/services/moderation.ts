@@ -363,8 +363,9 @@ export async function describeTarget(type: TargetType, id: number) {
 					visibility: r.status,
 					title: r.title,
 					body: r.excerpt || r.bodyMd.slice(0, 400),
-					context: 'Blog post',
-					contextHref: `/blog/${r.slug}`,
+					// The blog was removed; older posts stay moderatable but have no public page.
+					context: 'Archived blog post',
+					contextHref: null,
 					isSensitive: false
 				}
 			: null;
@@ -382,11 +383,11 @@ export async function describeTarget(type: TargetType, id: number) {
 		contextHref = `/concerns/${c.parentId}`;
 	} else if (c.parentType === 'post') {
 		const [p] = await db()
-			.select({ title: t.post.title, slug: t.post.slug })
+			.select({ title: t.post.title })
 			.from(t.post)
 			.where(eq(t.post.id, c.parentId));
-		context = `Comment on "${p?.title ?? 'a post'}"`;
-		contextHref = p ? `/blog/${p.slug}` : null;
+		context = `Comment on the archived post "${p?.title ?? ''}"`;
+		contextHref = null;
 	} else {
 		const [p] = await db()
 			.select({ title: t.proposal.title, concernId: t.proposal.concernId })

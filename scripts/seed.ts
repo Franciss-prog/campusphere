@@ -1,12 +1,12 @@
-// Seeds taxonomy, default settings, the pinned official post, and sample content.
+// Seeds taxonomy, default settings, and sample content.
 //
 //   bun run db:seed            insert (refuses if sample content already exists)
 //   bun run db:seed --reset    delete previous sample content (source = 'seed') first
-//   bun run db:seed --base     only taxonomy, settings and the official post (no sample content)
-//   bun run db:seed --limit=5  only the first 5 sample concerns and up to 5 sample posts
+//   bun run db:seed --base     only taxonomy and settings (no sample content)
+//   bun run db:seed --limit=5  only the first 5 sample concerns
 //   bun run db:seed --concerns-only   concerns (status history, tags, supports) without proposals,
-//                                     comments, blog posts or reports
-//   bun run db:seed --no-supports     sample items start with 0 supports and likes (no fake voters)
+//                                     comments or reports
+//   bun run db:seed --no-supports     sample items start with 0 supports (no fake voters)
 //   bun run db:seed --remove   delete sample content and stop (base data is kept)
 //
 // Refuses to run against the Neon `production` branch unless --allow-production is passed.
@@ -15,7 +15,6 @@ import { and, eq, sql } from 'drizzle-orm';
 import { createDb } from '../src/lib/server/db/client.ts';
 import * as t from '../src/lib/server/db/schema.ts';
 import { labelSeed } from '../src/lib/server/anon-core.ts';
-import { excerptOf, renderMarkdown } from '../src/lib/server/sanitize.ts';
 import { STATUSES, type ConcernStatus } from '../src/lib/status.ts';
 import { DEFAULT_SETTINGS } from '../src/lib/server/settings-defaults.ts';
 import { CAMPAIGNS } from '../src/lib/content/site.ts';
@@ -53,13 +52,6 @@ const CONCERN_CATEGORIES = [
 	['Other', 'other', 'Anything that does not fit the categories above.']
 ] as const;
 
-const BLOG_CATEGORIES = [
-	['Stories', 'story', 'Personal experiences from campus life.'],
-	['Guides', 'guide', 'Practical how-tos for students and faculty.'],
-	['Announcements', 'announcement', 'Official announcements from the campus.'],
-	['Campus news', 'campus-news', 'What is happening around campus.']
-] as const;
-
 const TAGS = ['library', 'wifi', 'enrollment', 'canteen', 'safety', 'lighting', 'ramps', 'water'];
 
 async function seedBase() {
@@ -77,18 +69,6 @@ async function seedBase() {
 		)
 		.onConflictDoNothing();
 	await db
-		.insert(t.category)
-		.values(
-			BLOG_CATEGORIES.map(([name, slug, description], i) => ({
-				name,
-				slug,
-				description,
-				type: 'blog' as const,
-				sort: i
-			}))
-		)
-		.onConflictDoNothing();
-	await db
 		.insert(t.tag)
 		.values(TAGS.map((name) => ({ name, slug: name })))
 		.onConflictDoNothing();
@@ -102,50 +82,8 @@ async function seedBase() {
 		.values(Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value })))
 		.onConflictDoNothing();
 
-	const officialSlug = 'our-university-vision-mission-and-core-values';
-	const existing = await db.query.post.findFirst({ where: eq(t.post.slug, officialSlug) });
-	if (!existing) {
-		const announcement = await db.query.category.findFirst({
-			where: and(eq(t.category.type, 'blog'), eq(t.category.slug, 'announcement'))
-		});
-		await db.insert(t.post).values({
-			slug: officialSlug,
-			title: 'Our university: vision, mission, and core values',
-			excerpt:
-				'The purpose behind every improvement we ask for on campus, and where Campusphere fits in.',
-			bodyMd: OFFICIAL_POST,
-			bodyHtml: renderMarkdown(OFFICIAL_POST),
-			categoryId: announcement?.id ?? null,
-			isOfficial: true,
-			isPinned: true,
-			source: 'official',
-			createdAt: ago(13)
-		});
-	}
-	console.log('Base data ready: categories, tags, settings, official post.');
+	console.log('Base data ready: categories, tags, settings.');
 }
-
-const OFFICIAL_POST = `## Vision
-
-> A premier national university that develops leaders in the global knowledge economy.
-
-## Mission
-
-A university committed to producing leaders by providing a 21st century learning environment through innovations in education, multidisciplinary research, and community and industry partnerships in order to nurture the spirit of nationhood, propel the national economy, and engage the world for sustainable development.
-
-## Core values
-
-- **Patriotism**: Responsibility toward the university community.
-- **Service**: Collaboration and assistance among campus members. This is the value Campusphere is built on.
-- **Integrity**: Honest reporting and transparent progress updates.
-- **Resilience**: Developing solutions to overcome campus challenges.
-- **Excellence**: Supporting continuous improvement of campus services.
-- **Faith**: Compassion, respect, and responsibility.
-
-## Why it matters here
-
-A better campus is not built by one person. It is built by a community willing to contribute. Campusphere turns individual concerns into shared improvement, one honest report and one useful idea at a time.
-`;
 
 // ---------------------------------------------------------------------------
 // Sample content (source = 'seed', removable with --reset)
@@ -411,61 +349,14 @@ const CONCERNS: SampleConcern[] = [
 	}
 ];
 
-const SAMPLE_POSTS: {
-	category: string;
-	title: string;
-	body: string;
-	days: number;
-	likes: number;
-	tags?: string[];
-}[] = [
-	{
-		category: 'guide',
-		title: 'Citing sources without the stress',
-		body: 'A short routine that keeps your work honest and saves time before deadlines.\n\n## While you read\n\nCopy the author, title, and link into your notes the moment you use an idea.\n\n## Before you submit\n\nCheck that every quote and borrowed idea has a citation. When unsure, ask your instructor.',
-		days: 2,
-		likes: 18,
-		tags: ['practice-academic-integrity']
-	},
-	{
-		category: 'guide',
-		title: 'Enrollment tips that actually work',
-		body: 'Which window to visit first, what to bring, and how to avoid the long line.\n\n## Before you go\n\nPrepare photocopies of your documents and check the posted schedule for your year level.\n\n## On the day\n\nArrive before the windows open and visit the cashier last.',
-		days: 3,
-		likes: 31
-	},
-	{
-		category: 'story',
-		title: 'What I wish I knew in my first semester',
-		body: 'Small habits that made my first year easier, from someone who learned the hard way.\n\nAsk questions early, find a quiet study spot, and do not skip the orientation.',
-		days: 5,
-		likes: 24
-	},
-	{
-		category: 'guide',
-		title: 'The best places to study on campus',
-		body: 'A list of quiet corners, charging spots, and spaces that are rarely full.\n\n- The second floor of the library before noon\n- The covered court benches after 3 PM\n- The empty rooms on the third floor during lunch',
-		days: 9,
-		likes: 42
-	},
-	{
-		category: 'story',
-		title: 'Why the canteen line is slowest on Fridays',
-		body: 'I counted for three weeks. Here is what I found and what might help.\n\nMost of the delay comes from a single payment counter. A second counter at peak times would cut the wait in half.',
-		days: 12,
-		likes: 27
-	}
-];
-
 async function seedSample() {
 	const cats = await db.select().from(t.category);
-	const catId = (type: 'blog' | 'concern', slug: string) =>
+	const catId = (type: 'concern', slug: string) =>
 		cats.find((c) => c.type === type && c.slug === slug)?.id ?? null;
 	const tags = await db.select().from(t.tag);
 	const tagId = (slug: string) => tags.find((x) => x.slug === slug)!.id;
 
 	const concerns = CONCERNS.slice(0, LIMIT);
-	const posts = CONCERNS_ONLY ? [] : SAMPLE_POSTS.slice(0, LIMIT);
 	for (const c of concerns) {
 		const created = ago(c.days, 3);
 		const path: ConcernStatus[] =
@@ -558,39 +449,6 @@ async function seedSample() {
 		}
 	}
 
-	for (const p of posts) {
-		const [post] = await db
-			.insert(t.post)
-			.values({
-				slug: p.title
-					.toLowerCase()
-					.replace(/[^a-z0-9]+/g, '-')
-					.replace(/^-|-$/g, ''),
-				title: p.title,
-				excerpt: excerptOf(p.body),
-				bodyMd: p.body,
-				bodyHtml: renderMarkdown(p.body),
-				categoryId: catId('blog', p.category),
-				likeCount: votes(p.likes),
-				authorTokenHash: fakeHash(),
-				source: 'seed',
-				createdAt: ago(p.days)
-			})
-			.returning({ id: t.post.id });
-		if (p.tags?.length) {
-			await db.insert(t.postTag).values(p.tags.map((s) => ({ postId: post.id, tagId: tagId(s) })));
-		}
-		if (votes(p.likes)) {
-			await db.insert(t.reaction).values(
-				fakeVoters(p.likes).map((tokenHash) => ({
-					targetType: 'post' as const,
-					targetId: post.id,
-					tokenHash
-				}))
-			);
-		}
-	}
-
 	// A few open reports so the moderation queue has something to review.
 	const [flagged] = await db
 		.select({ id: t.comment.id })
@@ -616,7 +474,7 @@ async function seedSample() {
 	}
 
 	await recount();
-	console.log(`Sample content ready: ${concerns.length} concerns, ${posts.length} posts.`);
+	console.log(`Sample content ready: ${concerns.length} concerns.`);
 }
 
 /** Denormalized counters (comments, proposals) recomputed from rows. */
@@ -628,9 +486,6 @@ async function recount() {
 	await db.execute(sql`
 		update proposal p set
 			comment_count = (select count(*) from comment m where m.parent_type = 'proposal' and m.parent_id = p.id and m.visibility = 'published')`);
-	await db.execute(sql`
-		update post p set
-			comment_count = (select count(*) from comment m where m.parent_type = 'post' and m.parent_id = p.id and m.visibility = 'published')`);
 }
 
 async function resetSample() {

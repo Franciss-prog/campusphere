@@ -37,7 +37,7 @@ async function body(event: Parameters<Actions[string]>[0]) {
 export const actions: Actions = {
 	addCategory: async (event) => {
 		const s = requireAdmin(event);
-		const p = z.object({ name, type: z.enum(['concern', 'blog']) }).safeParse(await body(event));
+		const p = z.object({ name, type: z.literal('concern') }).safeParse(await body(event));
 		if (!p.success) return fail(400, { message: p.error.issues[0].message });
 		return done(await addCategory(s.id, p.data.type, cleanText(p.data.name)));
 	},
